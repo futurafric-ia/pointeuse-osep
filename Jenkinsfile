@@ -9,64 +9,61 @@ pipeline {
                 script {
                     // Générer l'UUID une seule fois et le stocker
                     env.BUILDVERSION = UUID.randomUUID().toString()
-                    env.DOCKER_IMAGE_TAG = "registry.gitlab.com/moisekoye/hackaton:${env.BUILDVERSION}"
+                    env.DOCKER_IMAGE_TAG = "ghcr.io/futurafric-ia/pointeuse-osep:${env.BUILDVERSION}"
                 }
             }
         }
 
         stage('Build image and deploy UAT') {
 
-            environment {
-                def BUILDVERSION = "${env.BUILDVERSION}"
-                def DOCKER_IMAGE_TAG = "${env.DOCKER_IMAGE_TAG}"
-            }
-
             when {
                 branch 'dev'
             }
 
             steps {
-               script {
-                          withCredentials([usernamePassword(credentialsId: 'gitlab-credentials', usernameVariable: 'GITLAB_USERNAME', passwordVariable: 'GITLAB_TOKEN')]) {
-                          sh '''
-                            git clone https://${GITLAB_USERNAME}:${GITLAB_TOKEN}@gitlab.com/moisekoye/hackaton
-                            cd hackaton
-                            mvn -ntp package -Pprod -DskipTests -nsu com.google.cloud.tools:jib-maven-plugin:3.4.4:build -Djib.to.image=${DOCKER_IMAGE_TAG}-dev -Djib.to.auth.username=${GITLAB_USERNAME} -Djib.to.auth.password=${GITLAB_TOKEN}
+                withCredentials([usernamePassword(credentialsId: 'github-credentials', usernameVariable: 'GH_USERNAME', passwordVariable: 'GH_TOKEN')]) {
+                    sh '''
+                        git clone -b dev https://${GH_USERNAME}:${GH_TOKEN}@github.com/futurafric-ia/pointeuse-osep.git
+                        cd pointeuse-osep
 
-                            git checkout -f helm-dev
-                            sed -i "/image.tag/{n;s/.*/                  value: ${BUILDVERSION}-dev/}" helm/inondalert/templates/backend.yaml
-                            git add helm/inondalert/templates/backend.yaml
-                            git commit -m "Updating docker image for:
-                            Branch  : $CI_COMMIT_BRANCH
-                            Author  : $CI_COMMIT_AUTHOR
-                            Time    : $CI_COMMIT_TIMESTAMP
-                            Message : $CI_COMMIT_MESSAGE
-                            Change  : https://gitlab.com/moisekoye/hackaton/-/commit/${BUILDVERSION}"
-                            git push https://${GITLAB_USERNAME}:${GITLAB_TOKEN}@gitlab.com/moisekoye/hackaton.git
-                           '''
-                          }
+                        # Infos du commit source
+                        COMMIT_SHA=$(git rev-parse HEAD)
+                        COMMIT_AUTHOR=$(git log -1 --pretty=%an)
+                        COMMIT_TIME=$(git log -1 --pretty=%cI)
+                        COMMIT_MESSAGE=$(git log -1 --pretty=%s)
+
+                        mvn -ntp -nsu package -Pprod -DskipTests com.google.cloud.tools:jib-maven-plugin:3.4.4:build \
+                            -Djib.to.image=${DOCKER_IMAGE_TAG}-dev \
+                            -Djib.to.auth.username=${GH_USERNAME} \
+                            -Djib.to.auth.password=${GH_TOKEN}
+
+                        git checkout -f helm-dev
+                        sed -i "/image.tag/{n;s/.*/                  value: ${BUILDVERSION}-dev/}" helm/pointeuse/templates/backend.yaml
+
+                        git config user.name "Jenkins"
+                        git config user.email "jenkins@futurafric.local"
+                        git add helm/pointeuse/templates/backend.yaml
+                        git commit -m "Updating docker image" -m "Branch  : dev
+Author  : ${COMMIT_AUTHOR}
+Time    : ${COMMIT_TIME}
+Message : ${COMMIT_MESSAGE}
+Change  : https://github.com/futurafric-ia/pointeuse-osep/commit/${COMMIT_SHA}"
+                        git push origin helm-dev
+                    '''
                 }
             }
         }
-
     }
 
     post {
         always {
-            // Clean up workspace
-            sh'''
-                docker system prune -a -f
-                rm -rf hackaton
-            '''
             cleanWs()
         }
-         success {
-
-                  echo 'Pipeline completed successfully!'
-              }
-         failure {
-
-              echo 'Pipeline failed!'
-          }
+        success {
+            echo 'Pipeline completed successfully!'
+        }
+        failure {
+            echo 'Pipeline failed!'
+        }
     }
 }
