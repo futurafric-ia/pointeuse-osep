@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+    name: pointeuse-backend-demo #Nom de l'application enfant
+    namespace: argocd
+spec:
+    destination:
+        namespace: pointeuse #Nom du namespace de l'application
+        server: https://kubernetes.default.svc
+    project: pointeuse #Nom du projet creer dans aorgocd
+    source:
+        helm:
+            parameters:
+                - name: image.repository
+                  value: ghcr.io/futurafric-ia/pointeuse-osep #URL du container registry de gitlab
+                - name: image.tag
+                  value: a1273d54-dev
+        path: helm/pointeuse-app #Chemin du dossier ou se trouve les ressources de l'application
+        repoURL: https://github.com/futurafric-ia/pointeuse-osep.git #URL du repository git (prendre le https)
+        targetRevision: helm-dev #La branche ou tag de revision
+    syncPolicy: 
+      automated:
+        prune: true
+        selfHeal: true

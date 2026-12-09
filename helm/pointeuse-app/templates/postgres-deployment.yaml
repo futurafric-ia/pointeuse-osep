@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: pointeuse-postgres-demo
+    namespace: pointeuse
+    labels: # Labels to be applied to the Pods in this deployment
+        app: pointeuse-postgres-demo
+spec:
+    replicas: 1
+    selector:
+        matchLabels:
+            app: pointeuse-postgres-demo
+    template:
+        metadata:
+            labels:
+                app: pointeuse-postgres-demo
+        spec:
+            containers:
+                - name: pointeuse-db # Nom du container
+                  image: postgres:15.3
+                  imagePullPolicy: IfNotPresent  # si l'image n'existe pas, on la telecharge
+                  env:
+                      -  name: POSTGRES_DB
+                         value: pointeuse-db # Nom de la base de donnes
+                      - name: POSTGRES_USER
+                        valueFrom:
+                            secretKeyRef:
+                              name: postgres-pointeuse-credentials-demo # Nom du secret
+                              key: username
+                      - name: POSTGRES_PASSWORD
+                        valueFrom:
+                            secretKeyRef:
+                                name: postgres-pointeuse-credentials-demo # Nom du secret
+                                key: password
+                  ports:
+                      - containerPort: 5432
+                  volumeMounts:
+                      - name: postgres-storage
+                        mountPath: /var/lib/postgresql/data
+            volumes:
+                - name: postgres-storage
+                  persistentVolumeClaim:
+                      claimName: postgres-demo-pvc

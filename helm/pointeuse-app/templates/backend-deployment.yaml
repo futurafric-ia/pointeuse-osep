@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: pointeuse-backend-demo-pod
+    namespace: pointeuse
+    labels:
+        app: pointeuse-backend-demo-pod
+
+spec:
+    replicas: 1
+    selector:
+        matchLabels:
+            app: pointeuse-backend-demo-pod
+    template:
+        metadata:
+            labels:
+                app: pointeuse-backend-demo-pod
+        spec:
+            containers:
+                - name: pointeuse-backend
+                  image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+                  imagePullPolicy: Always
+                  envFrom:
+                      - configMapRef:
+                            name: store-api-demo-config
+                  env:
+                      - name: SPRING_DATASOURCE_URL
+                        value: jdbc:postgresql://pointeuse-postgres-demo-service:5432/pointeuse-db
+                      - name: SPRING_DATASOURCE_USERNAME
+                        valueFrom:
+                            secretKeyRef:
+                                name: postgres-pointeuse-credentials-demo
+                                key: username
+                      - name: SPRING_DATASOURCE_PASSWORD
+                        valueFrom:
+                            secretKeyRef:
+                                name: postgres-pointeuse-credentials-demo
+                                key: password
+                  ports:
+                      - containerPort: 8080
+                  volumeMounts:
+                      - name: app-storage
+                        mountPath: /var/lib/postgresql/data
+            volumes:
+                - name: app-storage
+                  persistentVolumeClaim:
+                      claimName: postgres-demo-pvc
+            imagePullSecrets:
+                - name: pointeuse-backend-demo-secret
+            restartPolicy: Always

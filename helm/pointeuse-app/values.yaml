@@ -1,0 +1,3 @@
+image:
+    repository: ghcr.io/futurafric-ia/pointeuse-osep
+    tag: latest

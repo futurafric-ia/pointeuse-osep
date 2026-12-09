@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+    name: pointeuse-backend-demo-service
+    namespace: pointeuse
+    labels:
+        app: pointeuse-backend-demo-service
+spec:
+    selector:
+        app: pointeuse-backend-demo-pod
+    ports:
+        - port: 8080
+          name: http-web
+

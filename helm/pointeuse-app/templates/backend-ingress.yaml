@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pointeuse-backend-demo-ingress
+  namespace: pointeuse
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - api.pointeuse.164.132.46.14.nip.io
+      secretName: pointeuse-backend-demo-tls
+  rules:
+    - host: api.pointeuse.164.132.46.14.nip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: pointeuse-backend-demo-service
+                port:
+                  name: http-web
