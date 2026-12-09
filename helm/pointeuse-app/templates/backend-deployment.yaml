@@ -22,7 +22,7 @@ spec:
                   imagePullPolicy: Always
                   envFrom:
                       - configMapRef:
-                            name: store-api-demo-config
+                            name: pointeuse-api-demo-config
                   env:
                       - name: SPRING_DATASOURCE_URL
                         value: jdbc:postgresql://pointeuse-postgres-demo-service:5432/pointeuse-db
