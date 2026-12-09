@@ -10,10 +10,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - api.pointeuse.164.132.46.14.nip.io
+        - pointeuse.milie-svi.info
       secretName: pointeuse-backend-demo-tls
   rules:
-    - host: api.pointeuse.164.132.46.14.nip.io
+    - host: pointeuse.milie-svi.info
       http:
         paths:
           - path: /
