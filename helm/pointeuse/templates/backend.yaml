@@ -14,7 +14,7 @@ spec:
                 - name: image.repository
                   value: ghcr.io/futurafric-ia/pointeuse-osep #URL du container registry de gitlab
                 - name: image.tag
-                  value: a1273d54-dev
+                  value: 808afe7c-1884-4623-8f3e-bfde0ffc2582-dev
         path: helm/pointeuse-app #Chemin du dossier ou se trouve les ressources de l'application
         repoURL: https://github.com/futurafric-ia/pointeuse-osep.git #URL du repository git (prendre le https)
         targetRevision: helm-dev #La branche ou tag de revision
